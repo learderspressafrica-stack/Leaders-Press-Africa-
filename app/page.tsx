@@ -7,6 +7,8 @@ import { estimateReadingTime } from '@/app/lib/readingTime'
 import Link from 'next/link'
 import Image from 'next/image'
 import AdBanner from '@/app/components/AdBanner'
+import { VIDEO_ADS_QUERY } from '@/sanity/queries'
+import VideoAdSection, { VideoAdItem } from '@/app/components/VideoAdSection'
 
 const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dc6zf0ru',
@@ -17,6 +19,8 @@ const client = createClient({
 
 export default async function HomePage() {
   const posts = await client.fetch(POSTS_QUERY, {}, { next: { revalidate: 0 } })
+  const videoAds: VideoAdItem[] = await client.fetch(VIDEO_ADS_QUERY, {}, { next: { revalidate: 0 } })
+  const bannerAd = videoAds.find((item) => item.showBanner !== false) || null
 
   if (!posts || posts.length === 0) {
     return (
@@ -34,6 +38,7 @@ export default async function HomePage() {
     <main className="max-w-6xl mx-auto px-4 py-8">
       {/* BANNIÈRE PUBLICITAIRE HAUT DE PAGE */}
       <AdBanner format="horizontal" />
+      <VideoAdSection ad={bannerAd} />
 
       {/* SECTION PRINCIPALE : À LA UNE + FIL D'ACTUALITÉ (SIDEBAR) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12 border-b border-gray-200 pb-10">
