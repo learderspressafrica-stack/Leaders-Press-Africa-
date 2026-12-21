@@ -8,7 +8,7 @@ export default function AboutPage() {
           À Propos de CIME
         </h1>
         <p className="text-xs text-gray-500 uppercase tracking-widest mt-1">
-          L'information africaine avec indépendance et rigueur
+          L&apos;information africaine avec indépendance et rigueur
         </p>
       </div>
 
@@ -18,7 +18,7 @@ export default function AboutPage() {
             Notre Mission
           </h2>
           <p>
-            <strong>CIME</strong> est un organe d'information et de décryptage axé sur les dynamiques politiques, économiques, sociétales et technologiques du continent africain. Notre objectif principal est d'offrir une couverture impartiale, rigoureuse et en temps réel de l'actualité africaine et internationale.
+            <strong>CIME</strong> est un organe d&apos;information et de décryptage axé sur les dynamiques politiques, économiques, sociétales et technologiques du continent africain. Notre objectif principal est d&apos;offrir une couverture impartiale, rigoureuse et en temps réel de l&apos;actualité africaine et internationale.
           </p>
         </section>
 
@@ -27,11 +27,11 @@ export default function AboutPage() {
             Ligne Éditoriale & Engagements
           </h2>
           <p className="mb-3">
-            Nous mettons un point d'honneur à vérifier chaque factualité et à privilégier l'analyse approfondie des événements. Notre travail repose sur trois piliers fondamentaux :
+            Nous mettons un point d&apos;honneur à vérifier chaque factualité et à privilégier l&apos;analyse approfondie des événements. Notre travail repose sur trois piliers fondamentaux :
           </p>
           <ul className="list-disc pl-5 space-y-2 text-xs">
             <li><strong>Indépendance :</strong> Une ligne rédactionnelle libre de toute influence extérieure.</li>
-            <li><strong>Objectivité :</strong> Traiter l'actualité avec mesure et vérification rigoureuse des sources.</li>
+            <li><strong>Objectivité :</strong> Traiter l&apos;actualité avec mesure et vérification rigoureuse des sources.</li>
             <li><strong>Analyse :</strong> Donner les clés de compréhension des enjeux géopolitiques et économiques africains.</li>
           </ul>
         </section>

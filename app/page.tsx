@@ -10,6 +10,23 @@ import AdBanner from '@/app/components/AdBanner'
 import { VIDEO_ADS_QUERY } from '@/sanity/queries'
 import VideoAdSection, { VideoAdItem } from '@/app/components/VideoAdSection'
 
+import type { SanityImageSource } from "@/sanity/image";
+
+type SanityPost = {
+  _id?: string;
+  title?: string;
+  slug?: { current?: string };
+  mainImage?: Record<string, unknown> | null;
+  excerpt?: string;
+  category?: string;
+  categoryTitle?: string;
+  categorySlug?: string;
+  categoriesList?: string[];
+  author?: { name?: string };
+  publishedAt?: string;
+};
+
+
 const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dc6zf0ru',
   dataset: 'production',
@@ -93,12 +110,12 @@ export default async function HomePage() {
           {/* Grille secondaire sous la UNE */}
           {recentPosts.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 border-t border-gray-100">
-              {recentPosts.map((post: any) => (
+              {recentPosts.map((post: SanityPost) => (
                 <article key={post._id} className="flex flex-col">
-                  {post.mainImage && (
+                  {Boolean(post.mainImage) && (
                     <div className="relative w-full aspect-[16/10] rounded overflow-hidden mb-2 bg-gray-100">
                       <Image
-                        src={urlFor(post.mainImage).url()}
+                        src={urlFor(post.mainImage as SanityImageSource).url()}
                         alt={post.title || 'Article récent CIME'}
                         fill
                         sizes="(max-width: 768px) 100vw, 25vw"
@@ -133,7 +150,7 @@ export default async function HomePage() {
             </div>
 
             <div className="space-y-4 divide-y divide-gray-200">
-              {posts.slice(0, 6).map((post: any, index: number) => (
+              {posts.slice(0, 6).map((post: SanityPost, index: number) => (
                 <div key={post._id} className={`${index !== 0 ? 'pt-3' : ''}`}>
                   <span className="text-[10px] font-semibold text-gray-400 block mb-0.5">
                     Dernières minutes

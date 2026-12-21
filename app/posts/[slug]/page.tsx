@@ -8,6 +8,23 @@ import ShareButtons from '@/app/components/ShareButtons'
 import AdBanner from '@/app/components/AdBanner'
 import { estimateReadingTime } from '@/app/lib/readingTime'
 
+import type { SanityImageSource } from "@/sanity/image";
+
+type SanityPost = {
+  _id?: string;
+  title?: string;
+  slug?: { current?: string };
+  mainImage?: Record<string, unknown> | null;
+  excerpt?: string;
+  category?: string;
+  categoryTitle?: string;
+  categorySlug?: string;
+  categoriesList?: string[];
+  author?: { name?: string };
+  publishedAt?: string;
+};
+
+
 export const revalidate = 0
 
 const client = createClient({
@@ -112,11 +129,11 @@ export default async function PostPage({ params }: PostPageProps) {
         </span>
       </div>
 
-      {post.mainImage && (
+      {Boolean(post.mainImage) && (
         <div className="relative w-full h-[260px] sm:h-[420px] rounded-lg overflow-hidden shadow-sm mb-6">
           <Image
             src={urlFor(post.mainImage).url()}
-            alt={post.title}
+            alt={post.title ?? "Article CIME"}
             fill
             className="object-cover"
             priority
@@ -144,17 +161,17 @@ export default async function PostPage({ params }: PostPageProps) {
         <section className="mt-10 pt-8 border-t border-gray-200">
           <h2 className="text-lg font-bold text-gray-900 mb-4">À lire aussi</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {relatedPosts.map((item: any) => (
+            {relatedPosts.map((item: SanityPost) => (
               <Link
                 key={item._id}
                 href={`/posts/${item.slug?.current}`}
                 className="group block bg-white border border-gray-200 rounded-lg overflow-hidden hover:border-red-500 transition"
               >
-                {item.mainImage && (
+                {Boolean(item.mainImage) && (
                   <div className="relative w-full h-28">
                     <Image
-                      src={urlFor(item.mainImage).url()}
-                      alt={item.title}
+                      src={urlFor(item.mainImage as SanityImageSource).url()}
+                      alt={item.title ?? "Article CIME"}
                       fill
                       className="object-cover"
                     />

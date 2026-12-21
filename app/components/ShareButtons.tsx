@@ -11,7 +11,10 @@ export default function ShareButtons({ title }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    setCurrentUrl(window.location.href)
+    const id = window.setTimeout(() => {
+      setCurrentUrl(window.location.href)
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [])
 
   if (!currentUrl) return null
@@ -35,7 +38,7 @@ export default function ShareButtons({ title }: ShareButtonsProps) {
   return (
     <div className="my-6 py-4 border-y border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <span className="text-xs font-extrabold uppercase tracking-wider text-gray-400">
-        Partager l'article :
+        Partager l&apos;article :
       </span>
 
       <div className="flex flex-wrap items-center gap-2">

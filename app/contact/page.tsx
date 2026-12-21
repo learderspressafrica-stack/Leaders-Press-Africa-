@@ -41,8 +41,8 @@ export default function ContactPage() {
 
       setStatus({ loading: false, error: null, success: true })
       setFormData({ name: '', email: '', subject: '', message: '' })
-    } catch (err: any) {
-      setStatus({ loading: false, error: err.message, success: false })
+    } catch (err: unknown) {
+      setStatus({ loading: false, error: (err instanceof Error ? err.message : "Erreur inconnue"), success: false })
     }
   }
 

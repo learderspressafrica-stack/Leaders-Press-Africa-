@@ -3,6 +3,23 @@ import { urlFor } from '@/sanity/image'
 import Link from 'next/link'
 import Image from 'next/image'
 
+import type { SanityImageSource } from "@/sanity/image";
+
+type SanityPost = {
+  _id?: string;
+  title?: string;
+  slug?: { current?: string };
+  mainImage?: Record<string, unknown> | null;
+  excerpt?: string;
+  category?: string;
+  categoryTitle?: string;
+  categorySlug?: string;
+  categoriesList?: string[];
+  author?: { name?: string };
+  publishedAt?: string;
+};
+
+
 const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dc6zf0ru',
   dataset: 'production',
@@ -38,7 +55,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     <main className="max-w-6xl mx-auto px-4 py-8">
       <div className="mb-8 border-b-2 border-red-600 pb-3">
         <h1 className="text-2xl font-extrabold text-gray-900">
-          Résultats de recherche pour : <span className="text-red-600">"{query}"</span>
+          Résultats de recherche pour : <span className="text-red-600">&quot;{query}&quot;</span>
         </h1>
         <p className="text-xs text-gray-500 mt-1">
           {posts.length} article(s) trouvé(s)
@@ -51,13 +68,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {posts.map((post: any) => (
+          {posts.map((post: SanityPost) => (
             <article key={post._id} className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm flex flex-col">
-              {post.mainImage && (
+              {Boolean(post.mainImage) && (
                 <div className="relative w-full h-48">
                   <Image
-                    src={urlFor(post.mainImage).url()}
-                    alt={post.title}
+                    src={urlFor(post.mainImage as SanityImageSource).url()}
+                    alt={post.title ?? "Article CIME"}
                     fill
                     className="object-cover"
                   />

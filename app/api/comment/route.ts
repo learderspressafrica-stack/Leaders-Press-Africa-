@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     })
 
     return NextResponse.json({ success: true })
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Erreur API Contact:', error)
     return NextResponse.json(
       { error: 'Erreur lors de l’envoi du message.' },

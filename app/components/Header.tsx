@@ -3,18 +3,22 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import SearchBar from './SearchBar'
+import InstallAppButton from "./InstallAppButton";
 
 export default function Header() {
   const [currentDate, setCurrentDate] = useState('')
 
   useEffect(() => {
+    const id = window.setTimeout(() => {
     const date = new Date().toLocaleDateString('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     })
-    setCurrentDate(date)
+          setCurrentDate(date)
+    }, 0)
+    return () => window.clearTimeout(id)
   }, [])
 
   const categories = [
@@ -73,6 +77,9 @@ export default function Header() {
           ))}
         </ul>
       </nav>
-    </header>
+          <div className="mx-auto flex max-w-7xl justify-end px-4 py-1">
+        <InstallAppButton />
+      </div>
+      </header>
   )
 }

@@ -1,6 +1,21 @@
 ﻿import { NextResponse } from 'next/server'
 import { createClient, groq } from 'next-sanity'
 
+type SanityPost = {
+  _id?: string;
+  title?: string;
+  slug?: { current?: string };
+  mainImage?: Record<string, unknown> | null;
+  excerpt?: string;
+  category?: string;
+  categoryTitle?: string;
+  categorySlug?: string;
+  categoriesList?: string[];
+  author?: { name?: string };
+  publishedAt?: string;
+};
+
+
 const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dc6zf0ru',
   dataset: 'production',
@@ -28,7 +43,7 @@ export async function GET() {
     <priority>1.0</priority>
   </url>
   ${posts
-    .map((post: any) => {
+    .map((post: SanityPost) => {
       const pubDate = post.publishedAt
         ? new Date(post.publishedAt).toISOString()
         : new Date().toISOString()
@@ -41,7 +56,7 @@ export async function GET() {
         <news:language>fr</news:language>
       </news:publication>
       <news:publication_date>${pubDate}</news:publication_date>
-      <news:title>${post.title.replace(/&/g, '&amp;')}</news:title>
+      <news:title>${(post.title ?? '').replace(/&/g, '&amp;')}</news:title>
     </news:news>
     <priority>0.9</priority>
   </url>`

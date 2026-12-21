@@ -1,15 +1,12 @@
-import imageUrlBuilder from '@sanity/image-url'
-import { createClient } from 'next-sanity'
+import { createImageUrlBuilder } from "@sanity/image-url";
 
-const client = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'dc6zf0ru',
-  dataset: 'production',
-  apiVersion: '2024-01-01',
-  useCdn: false,
-})
+const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "";
+const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
 
-const builder = imageUrlBuilder(client)
+const builder = createImageUrlBuilder({ projectId, dataset });
 
-export function urlFor(source: any) {
-  return builder.image(source)
+export type SanityImageSource = Parameters<typeof builder.image>[0];
+
+export function urlFor(source: SanityImageSource) {
+  return builder.image(source);
 }
