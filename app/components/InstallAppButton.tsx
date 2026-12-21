@@ -101,7 +101,7 @@ export default function InstallAppButton() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <img
-            src="/icon-192.png"
+            src="/logo-cime.jpg"
             alt="Logo CIME"
             className="h-10 w-10 shrink-0 rounded-lg border border-gray-100 object-contain"
           />
