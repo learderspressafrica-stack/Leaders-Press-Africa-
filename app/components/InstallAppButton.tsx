@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,12 +10,20 @@ interface BeforeInstallPromptEvent extends Event {
 const DISMISS_KEY = "cime_install_dismissed_until";
 const DISMISS_DAYS = 7;
 
+declare global {
+  interface Window {
+    __cimeDeferredPrompt?: BeforeInstallPromptEvent | null;
+  }
+}
+
 export default function InstallAppButton() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [dismissed, setDismissed] = useState(true);
+  const [installing, setInstalling] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const waitingPromptResolver = useRef<((ev: BeforeInstallPromptEvent) => void) | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -37,22 +45,32 @@ export default function InstallAppButton() {
     }
     const isDismissed = Date.now() < dismissedUntil;
 
+    const existingPrompt = window.__cimeDeferredPrompt ?? null;
+
     const timerId = window.setTimeout(() => {
       setInstalled(standalone);
       setIsIos(iosDetected);
+      if (existingPrompt) setDeferredPrompt(existingPrompt);
       setDismissed(standalone || isDismissed);
-      if (!standalone && !isDismissed) setDismissed(false);
     }, 0);
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      window.__cimeDeferredPrompt = promptEvent;
+      setDeferredPrompt(promptEvent);
       if (!standalone && !isDismissed) {
         setDismissed(false);
+      }
+      if (waitingPromptResolver.current) {
+        const resolve = waitingPromptResolver.current;
+        waitingPromptResolver.current = null;
+        resolve(promptEvent);
       }
     };
 
     const onInstalled = () => {
+      window.__cimeDeferredPrompt = null;
       setInstalled(true);
       setDismissed(true);
       setDeferredPrompt(null);
@@ -70,6 +88,22 @@ export default function InstallAppButton() {
     };
   }, []);
 
+  const triggerPrompt = async (promptEvent: BeforeInstallPromptEvent) => {
+    setInstalling(true);
+    setShowGuide(false);
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      window.__cimeDeferredPrompt = null;
+      setDeferredPrompt(null);
+      if (choice.outcome === "accepted") {
+        setDismissed(true);
+      }
+    } finally {
+      setInstalling(false);
+    }
+  };
+
   const handleLater = () => {
     try {
       window.localStorage.setItem(
@@ -82,16 +116,37 @@ export default function InstallAppButton() {
   };
 
   const handleDownload = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-      if (choice.outcome === "accepted") {
-        setDismissed(true);
-      }
+    const promptEvent = deferredPrompt ?? window.__cimeDeferredPrompt ?? null;
+    if (promptEvent) {
+      await triggerPrompt(promptEvent);
       return;
     }
-    setShowGuide((v) => !v);
+
+    if (isIos) {
+      setShowGuide((v) => !v);
+      return;
+    }
+
+    // Attend brièvement si le navigateur émet beforeinstallprompt avec un léger délai
+    setInstalling(true);
+    const received = await new Promise<BeforeInstallPromptEvent | null>((resolve) => {
+      const timeout = window.setTimeout(() => {
+        waitingPromptResolver.current = null;
+        resolve(null);
+      }, 2500);
+
+      waitingPromptResolver.current = (ev) => {
+        window.clearTimeout(timeout);
+        resolve(ev);
+      };
+    });
+    setInstalling(false);
+
+    if (received) {
+      await triggerPrompt(received);
+    } else {
+      setShowGuide(true);
+    }
   };
 
   if (installed || dismissed) return null;
@@ -123,9 +178,10 @@ export default function InstallAppButton() {
           <button
             type="button"
             onClick={handleDownload}
-            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+            disabled={installing}
+            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
           >
-            Télécharger
+            {installing ? "Installation..." : "Télécharger"}
           </button>
         </div>
       </div>
