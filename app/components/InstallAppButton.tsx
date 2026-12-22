@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -23,7 +23,7 @@ export default function InstallAppButton() {
   const [dismissed, setDismissed] = useState(true);
   const [installing, setInstalling] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
-  const waitingPromptResolver = useRef<((ev: BeforeInstallPromptEvent) => void) | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -59,13 +59,9 @@ export default function InstallAppButton() {
       const promptEvent = e as BeforeInstallPromptEvent;
       window.__cimeDeferredPrompt = promptEvent;
       setDeferredPrompt(promptEvent);
+      setStatusMsg(null);
       if (!standalone && !isDismissed) {
         setDismissed(false);
-      }
-      if (waitingPromptResolver.current) {
-        const resolve = waitingPromptResolver.current;
-        waitingPromptResolver.current = null;
-        resolve(promptEvent);
       }
     };
 
@@ -88,22 +84,6 @@ export default function InstallAppButton() {
     };
   }, []);
 
-  const triggerPrompt = async (promptEvent: BeforeInstallPromptEvent) => {
-    setInstalling(true);
-    setShowGuide(false);
-    try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-      window.__cimeDeferredPrompt = null;
-      setDeferredPrompt(null);
-      if (choice.outcome === "accepted") {
-        setDismissed(true);
-      }
-    } finally {
-      setInstalling(false);
-    }
-  };
-
   const handleLater = () => {
     try {
       window.localStorage.setItem(
@@ -115,37 +95,33 @@ export default function InstallAppButton() {
     setDismissed(true);
   };
 
-  const handleDownload = async () => {
+  const handleInstall = async () => {
+    setStatusMsg(null);
     const promptEvent = deferredPrompt ?? window.__cimeDeferredPrompt ?? null;
-    if (promptEvent) {
-      await triggerPrompt(promptEvent);
-      return;
-    }
 
-    if (isIos) {
-      setShowGuide((v) => !v);
-      return;
-    }
-
-    // Attend brièvement si le navigateur émet beforeinstallprompt avec un léger délai
-    setInstalling(true);
-    const received = await new Promise<BeforeInstallPromptEvent | null>((resolve) => {
-      const timeout = window.setTimeout(() => {
-        waitingPromptResolver.current = null;
-        resolve(null);
-      }, 2500);
-
-      waitingPromptResolver.current = (ev) => {
-        window.clearTimeout(timeout);
-        resolve(ev);
-      };
-    });
-    setInstalling(false);
-
-    if (received) {
-      await triggerPrompt(received);
-    } else {
+    if (!promptEvent) {
       setShowGuide(true);
+      setStatusMsg(
+        isIos
+          ? "Sur Safari iOS, l'installation passe obligatoirement par Partager -> Sur l'ecran d'accueil."
+          : "Le navigateur n'a pas encore autorise l'invite automatique (verifiez HTTPS, le manifeste ou desinstallez une ancienne version)."
+      );
+      return;
+    }
+
+    setInstalling(true);
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      window.__cimeDeferredPrompt = null;
+      setDeferredPrompt(null);
+      if (choice.outcome === "accepted") {
+        setDismissed(true);
+      } else {
+        setStatusMsg("Installation annulee.");
+      }
+    } finally {
+      setInstalling(false);
     }
   };
 
@@ -163,7 +139,9 @@ export default function InstallAppButton() {
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-gray-900">Installer l&apos;application CIME</p>
             <p className="truncate text-xs text-gray-600">
-              Accès rapide sur téléphone et ordinateur, sans Play Store.
+              {deferredPrompt
+                ? "Prete a installer en un clic."
+                : "Acces rapide sur telephone et ordinateur, sans Play Store."}
             </p>
           </div>
         </div>
@@ -177,26 +155,27 @@ export default function InstallAppButton() {
           </button>
           <button
             type="button"
-            onClick={handleDownload}
+            onClick={handleInstall}
             disabled={installing}
             className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
           >
-            {installing ? "Installation..." : "Télécharger"}
+            {installing ? "Installation..." : "Installer"}
           </button>
         </div>
       </div>
 
-      {showGuide && (
+      {(showGuide || statusMsg) && (
         <div className="mt-2.5 rounded-lg bg-gray-50 p-2.5 text-xs text-gray-700">
+          {statusMsg && <p className="mb-1 font-medium text-gray-900">{statusMsg}</p>}
           {isIos ? (
             <>
               Sur iPhone/iPad (Safari) : appuyez sur <strong>Partager</strong> puis sur{" "}
-              <strong>Sur l&apos;écran d&apos;accueil</strong>.
+              <strong>Sur l&apos;ecran d&apos;accueil</strong>.
             </>
           ) : (
             <>
-              Si la fenêtre d&apos;installation ne s&apos;ouvre pas : ouvrez le menu du navigateur (<strong>⋮</strong>)
-              et choisissez <strong>Installer l&apos;application</strong> ou <strong>Ajouter à l&apos;écran d&apos;accueil</strong>.
+              Menu du navigateur (<strong>⋮</strong>) -&gt; <strong>Installer l&apos;application</strong> ou{" "}
+              <strong>Caster, enregistrer et partager -&gt; Installer la page</strong>.
             </>
           )}
         </div>
