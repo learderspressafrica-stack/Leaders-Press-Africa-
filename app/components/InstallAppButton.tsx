@@ -22,8 +22,8 @@ export default function InstallAppButton() {
   const [installed, setInstalled] = useState(false);
   const [dismissed, setDismissed] = useState(true);
   const [installing, setInstalling] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -59,7 +59,7 @@ export default function InstallAppButton() {
       const promptEvent = e as BeforeInstallPromptEvent;
       window.__cimeDeferredPrompt = promptEvent;
       setDeferredPrompt(promptEvent);
-      setStatusMsg(null);
+      setFeedback(null);
       if (!standalone && !isDismissed) {
         setDismissed(false);
       }
@@ -69,6 +69,7 @@ export default function InstallAppButton() {
       window.__cimeDeferredPrompt = null;
       setInstalled(true);
       setDismissed(true);
+      setConfirmOpen(false);
       setDeferredPrompt(null);
       try {
         window.localStorage.removeItem(DISMISS_KEY);
@@ -91,25 +92,23 @@ export default function InstallAppButton() {
         String(Date.now() + DISMISS_DAYS * 24 * 60 * 60 * 1000)
       );
     } catch {}
-    setShowGuide(false);
+    setConfirmOpen(false);
     setDismissed(true);
   };
 
-  const handleInstall = async () => {
-    setStatusMsg(null);
+  const launchNativeInstall = async () => {
     const promptEvent = deferredPrompt ?? window.__cimeDeferredPrompt ?? null;
-
     if (!promptEvent) {
-      setShowGuide(true);
-      setStatusMsg(
+      setFeedback(
         isIos
-          ? "Sur Safari iOS, l'installation passe obligatoirement par Partager -> Sur l'ecran d'accueil."
-          : "Le navigateur n'a pas encore autorise l'invite automatique (verifiez HTTPS, le manifeste ou desinstallez une ancienne version)."
+          ? "Appuyez sur Partager puis sur « Sur l'écran d'accueil »."
+          : "Ouvrez le menu du navigateur (⋮) puis choisissez « Installer l'application »."
       );
       return;
     }
 
     setInstalling(true);
+    setFeedback(null);
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
@@ -117,11 +116,20 @@ export default function InstallAppButton() {
       setDeferredPrompt(null);
       if (choice.outcome === "accepted") {
         setDismissed(true);
+        setConfirmOpen(false);
       } else {
-        setStatusMsg("Installation annulee.");
+        setFeedback("Installation annulée.");
       }
     } finally {
       setInstalling(false);
+    }
+  };
+
+  const handleDownloadClick = async () => {
+    const promptEvent = deferredPrompt ?? window.__cimeDeferredPrompt ?? null;
+    setConfirmOpen(true);
+    if (promptEvent && !isIos) {
+      await launchNativeInstall();
     }
   };
 
@@ -132,16 +140,14 @@ export default function InstallAppButton() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <img
-            src="/logo-cime.jpg"
+            src="/icon-192.png"
             alt="Logo CIME"
             className="h-10 w-10 shrink-0 rounded-lg border border-gray-100 object-contain"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-gray-900">Installer l&apos;application CIME</p>
+            <p className="truncate text-sm font-bold text-gray-900">Application CIME</p>
             <p className="truncate text-xs text-gray-600">
-              {deferredPrompt
-                ? "Prete a installer en un clic."
-                : "Acces rapide sur telephone et ordinateur, sans Play Store."}
+              Lire les actualités même sans connexion.
             </p>
           </div>
         </div>
@@ -155,28 +161,36 @@ export default function InstallAppButton() {
           </button>
           <button
             type="button"
-            onClick={handleInstall}
+            onClick={handleDownloadClick}
             disabled={installing}
             className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
           >
-            {installing ? "Installation..." : "Installer"}
+            {installing ? "Téléchargement..." : "Télécharger"}
           </button>
         </div>
       </div>
 
-      {(showGuide || statusMsg) && (
-        <div className="mt-2.5 rounded-lg bg-gray-50 p-2.5 text-xs text-gray-700">
-          {statusMsg && <p className="mb-1 font-medium text-gray-900">{statusMsg}</p>}
-          {isIos ? (
-            <>
-              Sur iPhone/iPad (Safari) : appuyez sur <strong>Partager</strong> puis sur{" "}
-              <strong>Sur l&apos;ecran d&apos;accueil</strong>.
-            </>
-          ) : (
-            <>
-              Menu du navigateur (<strong>⋮</strong>) -&gt; <strong>Installer l&apos;application</strong> ou{" "}
-              <strong>Caster, enregistrer et partager -&gt; Installer la page</strong>.
-            </>
+      {confirmOpen && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 p-2.5 text-xs text-gray-700">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-gray-900">
+              {feedback ?? "Voulez-vous installer l'application CIME sur cet appareil ?"}
+            </p>
+            {isIos && (
+              <p className="mt-0.5 text-gray-600">
+                Sur iPhone/iPad : touchez <strong>Partager</strong> puis <strong>Sur l&apos;écran d&apos;accueil</strong>.
+              </p>
+            )}
+          </div>
+          {!isIos && (deferredPrompt || window.__cimeDeferredPrompt) && (
+            <button
+              type="button"
+              onClick={launchNativeInstall}
+              disabled={installing}
+              className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-800"
+            >
+              Confirmer
+            </button>
           )}
         </div>
       )}
